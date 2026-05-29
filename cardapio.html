@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mente Digital Lanches</title>
+  <link class="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#d35400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Mente Digital">
+  <style>
+    /* ══ ESTILOS GERAIS ══ */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f0f2f5; color: #111; padding-bottom: 100px; }
+
+    /* ══ NAVEGAÇÃO SUPERIOR ══ */
+    .nav-tabs { display: flex; background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 50; }
+    .nav-tab { flex: 1; padding: 14px 4px; text-align: center; font-weight: 900; font-size: 14px; border: none; background: none; cursor: pointer; color: #555; border-bottom: 4px solid transparent; transition: all 0.2s; }
+    .nav-tab.ativo { color: #d35400; border-bottom-color: #d35400; }
+    .badge-pedidos { background: #e74c3c; color: white; border-radius: 50%; font-size: 11px; font-weight: 900; padding: 2px 6px; margin-left: 3px; display: inline-block; }
+
+    /* ══ PÁGINAS E LAYOUT ══ */
+    .pagina { display: none; padding: 15px; }
+    .pagina.ativa { display: block; }
+    .secao-titulo { font-size: 24px; font-weight: bold; color: #000; margin-bottom: 16px; }
+
+    /* ══ CATEGORIAS ══ */
+    .container-categorias { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+    .btn-categoria { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; }
+    .btn-categoria.hamburger { background: linear-gradient(135deg, #e67e22, #d35400); }
+    .btn-categoria.bebidas { background: linear-gradient(135deg, #2980b9, #1f4068); }
+    .lista-categoria { display: none; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .lista-categoria.aberta { display: flex; }
+    .card-lanche { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #d35400; }
+    .card-lanche.bebida-borda { border-left-color: #2980b9; }
+    .card-lanche h3 { font-size: 17px; color: #000; font-weight: bold; }
+    .preco { color: #c0392b; font-weight: 800; margin-top: 4px; font-size: 16px; }
+    .btn-add { background: #27ae60; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 900; cursor: pointer; font-size: 15px; }
+
+    /* ══ RESUMO DO CARRINHO ══ */
+    .container-carrinho { background: #fff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-top: 6px solid #d35400; }
+    .container-carrinho h3 { font-size: 18px; margin-bottom: 12px; }
+    .item-carrinho { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 0; border-bottom: 2px dashed #ddd; font-size: 15px; }
+    .item-carrinho-info { flex: 1; font-weight: bold; }
+    .item-obs { font-size: 13px; color: #555; margin-top: 4px; font-style: italic; font-weight: normal; }
+    .badge-pago { background: #27ae60; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 900; padding: 2px 6px; margin-left: 6px; }
+    .badge-apagar { background: #e67e22; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 900; padding: 2px 6px; margin-left: 6px; }
+    .btn-remover { color: #c0392b; cursor: pointer; font-weight: 900; margin-left: 10px; font-size: 16px; }
+    .total-container { margin-top: 16px; font-size: 20px; font-weight: 900; display: flex; justify-content: space-between; padding-top: 12px; border-top: 2px solid #222; }
+    .btn-imprimir { background: #2980b9; color: white; border: none; width: 100%; padding: 16px; font-size: 16px; font-weight: bold; border-radius: 10px; margin-top: 14px; cursor: pointer; }
+
+    /* ══ CONTROLE DE PEDIDOS ══ */
+    .pedidos-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn-limpar-pedidos { background: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; }
+    .card-pedido { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 3px 6px rgba(0,0,0,0.06); border-left: 5px solid #27ae60; }
+    .card-pedido.apagar { border-left-color: #e67e22; }
+    .pedido-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .pedido-cliente { font-size: 16px; font-weight: 900; }
+    .pedido-horario { font-size: 12px; color: #666; }
+    .pedido-total { font-size: 18px; font-weight: 900; }
+    .pedido-itens { font-size: 13px; border-top: 1px dashed #ddd; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+
+    /* ══ PAINEL DE SENHAS ══ */
+    .senha-display-box { text-align: center; padding: 24px; background: #fff; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; border: 2px solid #d35400; }
+    .senha-numero-grande { font-size: 64px; font-weight: 900; color: #d35400; margin: 12px 0; }
+    .grid-botoes-senha { display: flex; flex-direction: column; gap: 12px; }
+    .btn-senha-acao { padding: 16px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; color: white; text-align: center; }
+    .btn-senha-imprimir { background: #27ae60; }
+    .btn-senha-reset { background: #c0392b; }
+
+    /* ══ ADMIN SEÇÕES ══ */
+    .admin-secao { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .admin-secao-titulo { font-size: 15px; font-weight: bold; color: #fff; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
+    .admin-secao-titulo.hamburger { background: linear-gradient(135deg, #e67e22, #d35400); }
+    .admin-secao-titulo.bebidas { background: linear-gradient(135deg, #3498db, #2980b9); }
+    .admin-secao-titulo.opcoes { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+    .admin-secao-titulo.paes { background: linear-gradient(135deg, #d4a017, #a0720d); }
+    .admin-secao-titulo.bt { background: linear-gradient(135deg, #34495e, #2c3e50); }
+    
+    .form-adicionar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .form-linha { display: flex; gap: 8px; }
+    .form-adicionar input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; width: 100%; }
+    .input-preco { max-width: 100px; }
+    .btn-salvar-admin { background: #27ae60; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    
+    .admin-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #eee; }
+    .admin-item-nome { font-size: 14px; font-weight: bold; }
+    .admin-item-preco { font-size: 13px; color: #c0392b; font-weight: bold; }
+    .btn-admin-acao { border: none; border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: bold; cursor: pointer; margin-left: 4px;}
+    .btn-editar { background: #f39c12; color: white; }
+    .btn-excluir { background: #e74c3c; color: white; }
+
+    /* ══ MODAL EM ETAPAS ══ */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: flex-end; justify-content: center; }
+    .overlay.ativo { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .modal-titulo { font-size: 20px; font-weight: bold; }
+    .btn-fechar { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; }
+    .modal-preco-base { color: #e74c3c; font-weight: bold; font-size: 15px; margin-bottom: 15px; }
+
+    .etapas-indicador { display: flex; align-items: center; justify-content: center; margin-bottom: 20px; gap: 5px; }
+    .etapa-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ccc; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: #999; background: #fff; }
+    .etapa-dot.ativa { border-color: #d35400; color: #d35400; font-weight: 900; }
+    .etapa-dot.feita { border-color: #27ae60; background: #27ae60; color: #fff; }
+    .etapa-linha { flex: 1; max-width: 40px; height: 3px; background: #ddd; }
+    .etapa-linha.feita { background: #27ae60; }
+    
+    .etapa-content { display: none; }
+    .etapa-content.ativa { display: block; }
+    .modal-secao-titulo { font-size: 15px; font-weight: bold; margin: 16px 0 8px 0; color: #222; }
+
+    .grid-paes { display: flex; flex-direction: column; gap: 8px; }
+    .card-pao { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 2px solid #eee; border-radius: 10px; cursor: pointer; }
+    .card-pao.selecionado { border-color: #d35400; background: #fff5ee; }
+    .card-pao-info { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 15px; }
+    .card-pao-check { display: none; color: #d35400; font-weight: bold; }
+    .card-pao.selecionado .card-pao-check { display: block; }
+    .aviso-pao { color: #e74c3c; font-size: 13px; margin-top: 6px; display: none; font-weight: bold; }
+
+    .linha-ingrediente { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #eee; cursor: pointer; }
+    .check-custom { width: 22px; height: 22px; border: 2px solid #ccc; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; color: transparent; }
+    .linha-ingrediente.marcado .check-custom { background: #e74c3c; border-color: #e74c3c; color: white; }
+    .linha-adicional { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .adicional-nome { font-weight: bold; font-size: 14px; }
+    .adicional-preco { color: #27ae60; font-size: 12px; font-weight: bold; margin-top: 2px; }
+    .contador { display: flex; align-items: center; gap: 12px; }
+    .btn-contador { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #bbb; background: white; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .qtd-adicional { font-weight: bold; font-size: 15px; min-width: 14px; text-align: center; }
+
+    .pagamento-opcoes { display: flex; flex-direction: column; gap: 10px; }
+    .btn-pagamento { display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid #eee; border-radius: 10px; background: white; cursor: pointer; text-align: left; width: 100%; }
+    .btn-pagamento.selecionado-pago { border-color: #27ae60; background: #f0faf2; }
+    .btn-pagamento.selecionado-apagar { border-color: #e67e22; background: #fffaf5; }
+    .btn-pagamento-texto { font-weight: bold; font-size: 15px; }
+    .btn-pagamento-sub { font-size: 12px; color: #666; margin-top: 2px; }
+
+    .modal-nav { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-proximo { background: #d35400; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; flex: 1; font-size: 15px; text-align: center; }
+    .btn-voltar { background: #eee; color: #333; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; flex: 1; font-size: 15px; text-align: center; }
+    .btn-confirmar-final { background: #27ae60; color: white; border: none; width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 8px; margin-top: 15px; cursor: pointer; }
+
+    /* ══ OVERLAY DE EDIÇÃO ══ */
+    .overlay-edit { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 110; align-items: center; justify-content: center; padding: 20px; }
+    .overlay-edit.ativo { display: flex; }
+    .modal-edit { background: white; width: 100%; max-width: 400px; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    .modal-edit h3 { margin-bottom: 12px; }
+    .modal-edit input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    .modal-edit-btns { display: flex; gap: 10px; }
+    .btn-cancelar-edit { background: #eee; border: none; padding: 10px; flex: 1; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-salvar-edit { background: #27ae60; color: white; border: none; padding: 10px; flex: 1; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="nav-tabs">
+    <button class="nav-tab ativo" onclick="irPara('pedido', this)" id="tab-carrinho-main">🛒 Pedido (Próx: #1)</button>
+    <button class="nav-tab" onclick="irPara('pedidos', this)" id="tab-pedidos">📋 Pedidos</button>
+    <button class="nav-tab" onclick="irPara('senhas', this)">🔢 Senhas</button>
+    <button class="nav-tab" onclick="irPara('admin', this)">⚙️ Admin</button>
+  </div>
+
+  <div class="pagina ativa" id="pagina-pedido">
+    <br>
+    <div class="secao-titulo">🍽️ Nosso Cardápio</div>
+    
+    <div class="container-categorias">
+      <div>
+        <button class="btn-categoria hamburger" onclick="toggleCategoria('hamburgueres')">
+          <span>🍔 Hambúrgueres</span>
+          <span id="seta-hamburgueres">▼</span>
+        </button>
+        <div class="lista-categoria" id="lista-hamburgueres"></div>
+      </div>
+      
+      <div>
+        <button class="btn-categoria bebidas" onclick="toggleCategoria('bebidas')">
+          <span>🥤 Bebidas</span>
+          <span id="seta-bebidas">▼</span>
+        </button>
+        <div class="lista-categoria" id="lista-bebidas"></div>
+      </div>
+    </div>
+
+    <div class="container-carrinho">
+      <h3>🛒 Resumo do Pedido <span style="color:#d35400;" id="carrinho-numero-label">(#1)</span></h3>
+      <div id="itens-lista">
+        <p style="color:#888;font-style:italic;font-size:14px;">Nenhum item adicionado...</p>
+      </div>
+      <div class="total-container">
+        <span>Total:</span><span id="valor-total">R$ 0,00</span>
+      </div>
+      <button class="btn-imprimir" onclick="imprimirCupom()">🖨️ Enviar para Impressora</button>
+    </div>
+  </div>
+
+  <div class="pagina" id="pagina-pedidos">
+    <br>
+    <div class="pedidos-header">
+      <h2>📋 Controle de Pedidos</h2>
+      <button class="btn-limpar-pedidos" onclick="limparTodosPedidos()">🗑️ Limpar tudo</button>
+    </div>
+    <div id="lista-pedidos-historico">
+      <p style="color:#888; font-style:italic;">Nenhum pedido registrado ainda.</p>
+    </div>
+  </div>
+
+  <div class="pagina" id="pagina-senhas">
+    <br>
+    <div class="secao-titulo">🔢 Painel de Senhas</div>
+    
+    <div class="senha-display-box">
+      <h3>Próximo Número Disponível:</h3>
+      <div class="senha-numero-grande" id="senha-atual-display">#1</div>
+      <p style="color: #666; font-size: 14px;">A numeração roda automaticamente de 1 até 1000 de forma sincronizada.</p>
+    </div>
+
+    <div class="grid-botoes-senha">
+      <button class="btn-senha-acao btn-senha-imprimir" onclick="imprimirApenasSenha()">
+        🖨️ Imprimir Apenas Número (#<span id="label-btn-senha">1</span>)
+      </button>
+      <button class="btn-senha-acao btn-senha-reset" onclick="reiniciarNumeracao()">
+        🔄 Resetar Numeração para 1
+      </button>
+    </div>
+  </div>
+
+  <div class="pagina" id="pagina-admin">
+    <br>
+    
+    <div class="admin-secao">
+      <div class="admin-secao-titulo bt">📡 Conexão de Impressoras</div>
+      <p style="font-size: 13px; color: #555; margin-bottom: 12px;">Conecte as impressoras pelo navegador para usar a impressão direta.</p>
+      <button class="btn-imprimir" style="background: #27ae60; margin-top: 0; margin-bottom: 10px;" onclick="conectarImpressora('pedidos')">
+        🔗 Conectar Impressora de PEDIDOS
+      </button>
+      <button class="btn-imprimir" style="background: #8e44ad; margin-top: 0;" onclick="conectarImpressora('senhas')">
+        🔗 Conectar Impressora de SENHAS
+      </button>
+    </div>
+
+    <div class="admin-secao">
+      <div class="admin-secao-titulo hamburger">🍔 Hambúrgueres</div>
+      <div class="form-adicionar">
+        <input type="text" id="adm-h-nome" placeholder="Nome do hambúrguer">
+        <div class="form-linha">
+          <input type="number" id="adm-h-preco" class="input-preco" placeholder="Preço (R$)" min="0" step="0.5">
+          <button class="btn-salvar-admin" onclick="adicionarProduto('hamburgueres')">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="admin-lista-hamburgueres"></div>
+    </div>
+
+    <div class="admin-secao">
+      <div class="admin-secao-titulo bebidas">🥤 Bebidas</div>
+      <div class="form-adicionar">
+        <input type="text" id="adm-b-nome" placeholder="Nome da bebida">
+        <div class="form-linha">
+          <input type="number" id="adm-b-preco" class="input-preco" placeholder="Preço (R$)" min="0" step="0.5">
+          <button class="btn-salvar-admin" onclick="adicionarProduto('bebidas')">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="admin-lista-bebidas"></div>
+    </div>
+
+    <div class="admin-secao">
+      <div class="admin-secao-titulo paes">🍞 Tipos de Pão</div>
+      <div class="form-adicionar">
+        <div class="form-linha">
+          <input type="text" id="adm-p-nome" placeholder="Nome do pão (Ex: Brioche)">
+          <button class="btn-salvar-admin" onclick="adicionarItemCustom('paes')">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="admin-lista-paes"></div>
+    </div>
+
+    <div class="admin-secao">
+      <div class="admin-secao-titulo opcoes">➕ Adicionais</div>
+      <div class="form-adicionar">
+        <input type="text" id="adm-ad-nome" placeholder="Nome do adicional">
+        <div class="form-linha">
+          <input type="number" id="adm-ad-preco" class="input-preco" placeholder="Preço (R$)" min="0" step="0.5">
+          <button class="btn-salvar-admin" onclick="adicionarItemCustom('adicionais')">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="admin-lista-adicionais"></div>
+    </div>
+
+    <div class="admin-secao">
+      <div class="admin-secao-titulo opcoes">🥬 Opções de Retirada</div>
+      <div class="form-adicionar">
+        <div class="form-linha">
+          <input type="text" id="adm-ing-nome" placeholder="Nome do ingrediente (Ex: Cebola)">
+          <button class="btn-salvar-admin" onclick="adicionarItemCustom('ingredientes')">+ Adicionar</button>
+        </div>
+      </div>
+      <div id="admin-lista-ingredientes"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="fecharModalFora(event)">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <span class="modal-titulo" id="modal-nome">Lanche</span>
+        <button class="btn-fechar" onclick="fecharModal()">✕</button>
+      </div>
+      <p class="modal-preco-base" id="modal-preco-base">R$ 0,00</p>
+      
+      <div class="etapas-indicador">
+        <div style="text-align:center"><div class="etapa-dot ativa" id="dot-1">1</div></div>
+        <div class="etapa-linha" id="linha-1-2"></div>
+        <div style="text-align:center"><div class="etapa-dot" id="dot-2">2</div></div>
+        <div class="etapa-linha" id="linha-2-3"></div>
+        <div style="text-align:center"><div class="etapa-dot" id="dot-3">3</div></div>
+      </div>
+
+      <div class="etapa-content ativa" id="etapa-1">
+        <div class="modal-secao-titulo">🍞 Escolha o Pão</div>
+        <div class="grid-paes" id="modal-paes"></div>
+        <p class="aviso-pao" id="aviso-pao">⚠️ Selecione um tipo de pão para continuar!</p>
+        <div class="modal-nav">
+          <button class="btn-proximo" onclick="irEtapa(2)">Próximo ➜</button>
+        </div>
+      </div>
+
+      <div class="etapa-content" id="etapa-2">
+        <div class="modal-secao-titulo">🥬 Marcar para RETIRAR:</div>
+        <div id="modal-ingredientes"></div>
+        <div class="modal-secao-titulo">➕ Adicionar Extras:</div>
+        <div id="modal-adicionais"></div>
+        <div class="modal-nav">
+          <button class="btn-voltar" onclick="irEtapa(1)">← Voltar</button>
+          <button class="btn-proximo" onclick="irEtapa(3)">Próximo ➜</button>
+        </div>
+      </div>
+
+      <div class="etapa-content" id="etapa-3">
+        <div class="modal-secao-titulo">💳 Situação do Pagamento</div>
+        <div class="pagamento-opcoes">
+          <button class="btn-pagamento" id="btn-pago" onclick="selecionarPagamento('pago')">
+            <span style="font-size:20px;">✅</span>
+            <div><div class="btn-pagamento-texto">Já Pagou</div><div class="btn-pagamento-sub">Confirmado</div></div>
+          </button>
+          <button class="btn-pagamento" id="btn-apagar" onclick="selecionarPagamento('apagar')">
+            <span style="font-size:20px;">⏳</span>
+            <div><div class="btn-pagamento-texto">Ainda não Pagou</div><div class="btn-pagamento-sub">Pendente no caixa</div></div>
+          </button>
+        </div>
+        <div class="modal-nav">
+          <button class="btn-voltar" onclick="irEtapa(2)">← Voltar</button>
+        </div>
+        <button class="btn-confirmar-final" onclick="confirmarItem()">✅ Adicionar ao Pedido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-edit" id="overlay-edit">
+    <div class="modal-edit">
+      <h3>✏️ Editar Item</h3>
+      <input type="text" id="edit-nome" placeholder="Nome">
+      <input type="number" id="edit-preco" placeholder="Preço (R$)" min="0" step="0.5">
+      <div class="modal-edit-btns">
+        <button class="btn-cancelar-edit" onclick="fecharEdicao()">Cancelar</button>
+        <button class="btn-salvar-edit" onclick="salvarEdicao()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./service-worker.js").catch(() => {}); }
+
+    const ESTRUTURA_INICIAL = {
+      hamburgueres: [{ nome: "X-Tudo", preco: 22.00 }, { nome: "X-Bacon", preco: 20.00 }, { nome: "X-Salada", preco: 18.00 }],
+      bebidas: [{ nome: "Coca-Cola Lata", preco: 6.00 }, { nome: "Suco de Laranja", preco: 7.00 }],
+      paes: [{ nome: "Pão Brioche" }, { nome: "Pão Tradicional" }],
+      adicionais: [{ nome: "Bacon Extra", preco: 3.00 }, { nome: "Queijo Extra", preco: 2.50 }, { nome: "Ovo", preco: 2.00 }],
+      ingredientes: [{ nome: "Alface" }, { nome: "Tomate" }, { nome: "Cebola" }, { nome: "Maionese" }]
+    };
+
+    function carregarDados() { const s = localStorage.getItem('cardapio_dados_v3'); return s ? JSON.parse(s) : JSON.parse(JSON.stringify(ESTRUTURA_INICIAL)); }
+    function salvarDados() { localStorage.setItem('cardapio_dados_v3', JSON.stringify(dados)); }
+    function carregarHistorico() { const s = localStorage.getItem('historico_pedidos'); return s ? JSON.parse(s) : []; }
+    function salvarHistorico() { localStorage.setItem('historico_pedidos', JSON.stringify(historicoPedidos)); }
+
+    let dados = carregarDados();
+    let historicoPedidos = carregarHistorico();
+    let numeroPedido = parseInt(localStorage.getItem('numero_pedido')) || 1;
+
+    function salvarNumeroPedido() {
+      localStorage.setItem('numero_pedido', numeroPedido);
+      atualizarTodosDisplaysNumericos();
+    }
+
+    function atualizarTodosDisplaysNumericos() {
+      document.getElementById('senha-atual-display').textContent = `#${numeroPedido}`;
+      document.getElementById('label-btn-senha').textContent = numeroPedido;
+      document.getElementById('carrinho-numero-label').textContent = `(#${numeroPedido})`;
+      document.getElementById('tab-carrinho-main').innerHTML = `🛒 Pedido (Próx: #${numeroPedido})`;
+    }
+
+    function irPara(pagina, tab) {
+      document.querySelectorAll('.pagina').forEach(p => p.classList.remove('ativa'));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('ativo'));
+      document.getElementById('pagina-' + pagina).classList.add('ativa');
+      if (tab) tab.classList.add('ativo');
+      
+      if (pagina === 'admin') renderizarAdmin();
+      if (pagina === 'pedidos') renderizarHistorico();
+      if (pagina === 'senhas') atualizarTodosDisplaysNumericos();
+    }
+
+    function atualizarBadgePedidos() {
+      const tab = document.getElementById('tab-pedidos');
+      const qtd = historicoPedidos.length;
+      tab.innerHTML = qtd > 0 ? `📋 Pedidos <span class="badge-pedidos">${qtd}</span>` : '📋 Pedidos';
+    }
+
+    function renderizarCardapio() {
+      ['hamburgueres', 'bebidas'].forEach(cat => {
+        const lista = document.getElementById('lista-' + cat); lista.innerHTML = '';
+        dados[cat].forEach((p, i) => {
+          const checkBorda = cat === 'bebidas' ? 'bebida-borda' : '';
+          lista.innerHTML += `
+          <div class="card-lanche ${checkBorda}">
+            <div><h3>${p.nome}</h3><p class="preco">R$ ${p.preco.toFixed(2)}</p></div>
+            <button class="btn-add" onclick="abrirModal('${cat}', ${i})">+ Add</button>
+          </div>`;
+        });
+      });
+    }
+
+    function toggleCategoria(id) {
+      const lista = document.getElementById('lista-' + id);
+      const seta = document.getElementById('seta-' + id);
+      const flagAberta = lista.classList.contains('aberta');
+      
+      document.getElementById('lista-hamburgueres').classList.remove('aberta');
+      document.getElementById('lista-bebidas').classList.remove('aberta');
+      document.getElementById('seta-hamburgueres').innerText = '▼';
+      document.getElementById('seta-bebidas').innerText = '▼';
+
+      if (!flagAberta) { lista.classList.add('aberta'); seta.innerText = '▲'; }
+    }
+
+    let produtoAtual = null; let etapaAtual = 1; let paeSelecionado = null; let pagamentoStatus = null; let retirados = []; let qtdAdicionais = [];
+
+    function abrirModal(cat, index) {
+      const produto = dados[cat][index];
+      if (cat === 'bebidas') { adicionarItemDireto(produto.nome, produto.preco, [], [], null, 'pago'); return; }
+      produtoAtual = produto; etapaAtual = 1; paeSelecionado = null; pagamentoStatus = null; retirados = [];
+      qtdAdicionais = dados.adicionais.map(() => 0);
+
+      document.getElementById('modal-nome').textContent = produto.nome;
+      document.getElementById('modal-preco-base').textContent = `R$ ${produto.preco.toFixed(2)}`;
+
+      const contPaes = document.getElementById('modal-paes'); contPaes.innerHTML = '';
+      if (dados.paes.length === 0) { contPaes.innerHTML = '<p style="color:#888;font-size:13px;font-style:italic;">Nenhum pão cadastrado.</p>'; } 
+      else {
+        dados.paes.forEach(pao => {
+          contPaes.innerHTML += `
+          <div class="card-pao" id="pao-${pao.nome.replace(/\s/g, '_')}" onclick="selecionarPao('${pao.nome}')">
+            <div class="card-pao-info"><span>🍞</span><span>${pao.nome}</span></div><div class="card-pao-check">✓</div>
+          </div>`;
+        });
+      }
+      document.getElementById('aviso-pao').style.display = 'none';
+
+      const contIng = document.getElementById('modal-ingredientes'); contIng.innerHTML = '';
+      dados.ingredientes.forEach(ing => {
+        contIng.innerHTML += `
+        <div class="linha-ingrediente" onclick="toggleIngrediente(this,'${ing.nome}')">
+          <div class="check-custom">✕</div><span class="nome-ingrediente">${ing.nome}</span>
+        </div>`;
+      });
+
+      const contAd = document.getElementById('modal-adicionais'); contAd.innerHTML = '';
+      dados.adicionais.forEach((ad, i) => {
+        contAd.innerHTML += `
+        <div class="linha-adicional">
+          <div><div class="adicional-nome">${ad.nome}</div><div class="adicional-preco">+R$ ${ad.preco.toFixed(2)}</div></div>
+          <div class="contador">
+            <button class="btn-contador" onclick="mudarAdicional(${i},-1,event)">−</button>
+            <span class="qtd-adicional" id="qtd-ad-${i}">0</span>
+            <button class="btn-contador" onclick="mudarAdicional(${i},+1,event)">+</button>
+          </div>
+        </div>`;
+      });
+
+      document.getElementById('btn-pago').className = 'btn-pagamento'; document.getElementById('btn-apagar').className = 'btn-pagamento';
+      mostrarEtapa(1); document.getElementById('overlay').classList.add('ativo');
+    }
+
+    function mostrarEtapa(n) {
+      etapaAtual = n;
+      [1, 2, 3].forEach(i => {
+        document.getElementById('etapa-' + i).classList.toggle('ativa', i === n);
+        const dot = document.getElementById('dot-' + i); dot.className = 'etapa-dot';
+        if (i < n) dot.classList.add('feita'); else if (i === n) dot.classList.add('ativa');
+      });
+      if(document.getElementById('linha-1-2')) document.getElementById('linha-1-2').classList.toggle('feita', n > 1);
+      if(document.getElementById('linha-2-3')) document.getElementById('linha-2-3').classList.toggle('feita', n > 2);
+    }
+
+    function irEtapa(n) {
+      if (n === 2 && dados.paes.length > 0 && !paeSelecionado) { document.getElementById('aviso-pao').style.display = 'block'; return; }
+      mostrarEtapa(n);
+    }
+    function selecionarPao(nome) {
+      paeSelecionado = nome; document.querySelectorAll('.card-pao').forEach(c => c.classList.remove('selecionado'));
+      const el = document.getElementById('pao-' + nome.replace(/\s/g, '_')); if (el) el.classList.add('selecionado');
+      document.getElementById('aviso-pao').style.display = 'none';
+    }
+    function selecionarPagamento(tipo) {
+      pagamentoStatus = tipo;
+      document.getElementById('btn-pago').className = 'btn-pagamento' + (tipo === 'pago' ? ' selecionado-pago' : '');
+      document.getElementById('btn-apagar').className = 'btn-pagamento' + (tipo === 'apagar' ? ' selecionado-apagar' : '');
+    }
+    function fecharModal() { document.getElementById('overlay').classList.remove('ativo'); }
+    function fecharModalFora(e) { if (e.target === document.getElementById('overlay')) fecharModal(); }
+    
+    function toggleIngrediente(el, nome) {
+      el.classList.toggle('marcado');
+      retirados = el.classList.contains('marcado') ? [...retirados, nome] : retirados.filter(r => r !== nome);
+    }
+    function mudarAdicional(i, delta, event) {
+      event.stopPropagation(); qtdAdicionais[i] = Math.max(0, qtdAdicionais[i] + delta);
+      document.getElementById('qtd-ad-' + i).textContent = qtdAdicionais[i];
+    }
+
+    function confirmarItem() {
+      if (!produtoAtual) return; if (!pagamentoStatus) selecionarPagamento('apagar');
+      let precoFinal = produtoAtual.preco; let adSel = [];
+      dados.adicionais.forEach((ad, i) => {
+        if (qtdAdicionais[i] > 0) { precoFinal += ad.preco * qtdAdicionais[i]; adSel.push({ nome: ad.nome, qtd: qtdAdicionais[i], preco: ad.preco }); }
+      });
+      adicionarItemDireto(produtoAtual.nome, precoFinal, [...retirados], adSel, paeSelecionado, pagamentoStatus || 'apagar');
+      fecharModal();
+    }
+
+    let carrinho = []; let pedidoSelecionado = null; let itensNovosImpressao = [];
+
+    function adicionarItemDireto(nome, preco, semIngredientes, adicionais, pao, pagamento) {
+      const novoItem = { nome, preco, semIngredientes, adicionais, pao, pagamento };
+      if (pedidoSelecionado !== null) {
+        historicoPedidos[pedidoSelecionado].itens.push(novoItem); historicoPedidos[pedidoSelecionado].total += preco;
+        itensNovosImpressao.push(novoItem);
+        historicoPedidos[pedidoSelecionado].pagamento = historicoPedidos[pedidoSelecionado].itens.some(i => i.pagamento === 'apagar') ? 'apagar' : 'pago';
+        salvarHistorico(); renderizarHistorico(); alert('Item adicionado ao pedido existente!'); return;
+      }
+      carrinho.push(novoItem); atualizarCarrinho();
+    }
+
+    function removerItem(index) { carrinho.splice(index, 1); atualizarCarrinho(); }
+
+    function atualizarCarrinho() {
+      const listaEl = document.getElementById('itens-lista'); const totalEl = document.getElementById('valor-total');
+      if (carrinho.length === 0) {
+        listaEl.innerHTML = '<p style="color:#888;font-style:italic;font-size:14px;">Nenhum item adicionado...</p>'; totalEl.innerText = 'R$ 0,00'; return;
+      }
+      listaEl.innerHTML = ''; let soma = 0;
+      carrinho.forEach((item, i) => {
+        soma += item.preco; let obs = [];
+        if (item.pao) obs.push('🍞 ' + item.pao);
+        if (item.semIngredientes?.length) obs.push('Sem: ' + item.semIngredientes.join(', '));
+        item.adicionais?.forEach(ad => obs.push(`+${ad.qtd}x ${ad.nome}`));
+        const badge = item.pagamento === 'pago' ? '<span class="badge-pago">✅ PAGO</span>' : '<span class="badge-apagar">⏳ A PAGAR</span>';
+        listaEl.innerHTML += `
+        <div class="item-carrinho">
+          <div class="item-carrinho-info"><span>1x ${item.nome} ${badge}</span>
+          ${obs.length ? `<div class="item-obs">${obs.join(' · ')}</div>` : ''}</div>
+          <span style="white-space:nowrap">R$ ${item.preco.toFixed(2)}<span class="btn-remover" onclick="removerItem(${i})">❌</span></span>
+        </div>`;
+      });
+      totalEl.innerText = `R$ ${soma.toFixed(2)}`;
+    }
+
+    function removerAcentos(str) { return str.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+
+
+    // ══ WEB BLUETOOTH API LOGIC ══
+    let charPedidos = null;
+    let charSenhas = null;
+
+    async function conectarImpressora(tipo) {
+      if (!navigator.bluetooth) { alert("Web Bluetooth API não suportada neste navegador (use o Chrome no Android/PC)."); return; }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
+        });
+        
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+        
+        let characteristicEncontrada = null;
+        for (const service of services) {
+          const characteristics = await service.getCharacteristics();
+          for (const char of characteristics) {
+            if (char.properties.write || char.properties.writeWithoutResponse) {
+              characteristicEncontrada = char; break;
+            }
+          }
+          if (characteristicEncontrada) break;
+        }
+
+        if (!characteristicEncontrada) { alert("Impressora conectada, mas não achamos o canal de impressão."); return; }
+
+        if (tipo === 'pedidos') {
+          charPedidos = characteristicEncontrada; alert("✅ Impressora de PEDIDOS conectada com sucesso!");
+        } else {
+          charSenhas = characteristicEncontrada; alert("✅ Impressora de SENHAS conectada com sucesso!");
+        }
+      } catch (error) {
+        if (error.name !== 'NotFoundError') { alert("Falha ao conectar: " + error.message); }
+      }
+    }
+
+    async function enviarParaWebBluetooth(characteristic, texto) {
+      if (!characteristic) { console.warn("Impressora não conectada."); return; }
+      const encoder = new TextEncoder(); const data = encoder.encode(texto);
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+        const chunk = data.slice(i, i + CHUNK_SIZE);
+        await characteristic.writeValue(chunk);
+      }
+    }
+
+    async function dispararImpressaoDupla(cupomPedido, cupomSenha) {
+      if (!charPedidos || !charSenhas) { alert("⚠️ Você precisa conectar as DUAS impressoras primeiro lá no Painel Admin!"); return; }
+      try {
+        await Promise.all([
+          enviarParaWebBluetooth(charPedidos, cupomPedido),
+          enviarParaWebBluetooth(charSenhas, cupomSenha)
+        ]);
+        
+        const agora = new Date(); const total = carrinho.reduce((acc, item) => acc + item.preco, 0); const temPendente = carrinho.some(i => i.pagamento === 'apagar');
+        historicoPedidos.unshift({
+          id: Date.now(), pedido: numeroPedido,
+          horario: `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
+          total, pagamento: temPendente ? 'apagar' : 'pago', itens: JSON.parse(JSON.stringify(carrinho))
+        });
+        salvarHistorico(); atualizarBadgePedidos();
+
+        numeroPedido++; if (numeroPedido > 1000) numeroPedido = 1; salvarNumeroPedido();
+        carrinho = []; atualizarCarrinho();
+        
+      } catch (error) { alert("Erro ao imprimir. Verifique as conexões Bluetooth."); }
+    }
+
+
+    // ══ IMPRESSÃO E MONTAGEM ══
+    function imprimirCupom() {
+      if (carrinho.length === 0) { alert("Adicione itens ao carrinho!"); return; }
+      const BOLD = "\x1B\x45\x01"; const NORMAL = "\x1B\x45\x00"; const ALT_DUPLA = "\x1D\x21\x01"; const GRANDE = "\x1D\x21\x11";
+      const SEP = "================================================\n"; const SEP_MEIO = "- - - - - - - - - - - - - - - - - - - - - - - -\n";
+      const temPendente = carrinho.some(i => i.pagamento === 'apagar');
+
+      // 1. MONTA TEXTO DO PEDIDO
+      let cupomPedido = BOLD + GRANDE + `PEDIDO:\n#${numeroPedido}\nSITUACAO: ${temPendente ? "NAO PAGO" : "JA PAGO"}\n` + NORMAL + SEP;
+      let total = 0;
+      const lanches = carrinho.filter(item => !dados.bebidas.map(b => b.nome).includes(item.nome));
+      const bebidas = carrinho.filter(item => dados.bebidas.map(b => b.nome).includes(item.nome));
+
+      if (lanches.length > 0) {
+        cupomPedido += ALT_DUPLA + "*** LANCHES ***\n";
+        lanches.forEach(item => {
+          cupomPedido += ALT_DUPLA + `1X ${removerAcentos(item.nome).toUpperCase()}\n`;
+          if (item.pao) cupomPedido += NORMAL + `   PAO: ${removerAcentos(item.pao).toUpperCase()}\n`;
+          if (item.semIngredientes?.length) cupomPedido += NORMAL + `   RETIRAR: ${item.semIngredientes.map(removerAcentos).join(', ').toUpperCase()}\n`;
+          item.adicionais?.forEach(ad => cupomPedido += NORMAL + `   +${ad.qtd}X ${removerAcentos(ad.nome).toUpperCase()}\n`);
+          total += item.preco;
+        });
+      }
+      if (bebidas.length > 0) {
+        if (lanches.length > 0) cupomPedido += NORMAL + SEP_MEIO;
+        cupomPedido += ALT_DUPLA + "*** BEBIDAS ***\n";
+        bebidas.forEach(item => { cupomPedido += ALT_DUPLA + `1X ${removerAcentos(item.nome).toUpperCase()}\n`; total += item.preco; });
+      }
+      cupomPedido += NORMAL + SEP + GRANDE + `TOTAL:\nR$ ${total.toFixed(2)}\n` + NORMAL + "\n\n\n\n\n";
+
+      // 2. MONTA TEXTO DA SENHA
+      let cupomSenha = BOLD + GRANDE + `\n     SENHA:\n     #${numeroPedido}\n\n` + NORMAL + SEP + "\n\n\n\n\n";
+
+      // Dispara as duas ao mesmo tempo
+      dispararImpressaoDupla(cupomPedido, cupomSenha);
+    }
+
+    async function imprimirApenasSenha() {
+      if (!charSenhas) { alert("Conecte a impressora de SENHAS no Painel Admin primeiro!"); return; }
+      const BOLD = "\x1B\x45\x01"; const NORMAL = "\x1B\x45\x00"; const GRANDE = "\x1D\x21\x11"; const SEP = "================================================\n";
+      let cupom = BOLD + GRANDE + `\n     SENHA:\n     #${numeroPedido}\n\n` + NORMAL + SEP + `\n\n\n\n\n`;
+      
+      try {
+        await enviarParaWebBluetooth(charSenhas, cupom);
+        numeroPedido++; if (numeroPedido > 1000) numeroPedido = 1; salvarNumeroPedido();
+      } catch(e) { alert("Erro ao imprimir a senha."); }
+    }
+
+    async function imprimirItensNovos(indexPedido) {
+      if (itensNovosImpressao.length === 0) { alert("Sem novos itens adicionais!"); return; }
+      if (!charPedidos) { alert("Conecte a impressora de PEDIDOS no Painel Admin primeiro!"); return; }
+      
+      const pedido = historicoPedidos[indexPedido];
+      const BOLD = "\x1B\x45\x01"; const NORMAL = "\x1B\x45\x00"; const ALT_DUPLA = "\x1D\x21\x01"; const GRANDE = "\x1D\x21\x11"; const SEP = "===============================================\n";
+
+      let cupom = BOLD + GRANDE + `ADICIONAL\nPEDIDO #${pedido.pedido}\n` + NORMAL + SEP;
+      let total = 0;
+      itensNovosImpressao.forEach(item => {
+        cupom += ALT_DUPLA + `1X ${removerAcentos(item.nome).toUpperCase()}\n`;
+        if (item.pao) cupom += NORMAL + `   PAO: ${removerAcentos(item.pao).toUpperCase()}\n`;
+        if (item.semIngredientes?.length) cupom += NORMAL + `   RETIRAR: ${item.semIngredientes.map(removerAcentos).join(', ').toUpperCase()}\n`;
+        item.adicionais?.forEach(ad => { cupom += NORMAL + `   +${ad.qtd}X ${removerAcentos(ad.nome).toUpperCase()}\n`; });
+        total += item.preco;
+      });
+      cupom += NORMAL + SEP + GRANDE + `TOTAL ADD:\nR$ ${total.toFixed(2)}\n` + NORMAL + "\n\n\n\n";
+
+      try { await enviarParaWebBluetooth(charPedidos, cupom); itensNovosImpressao = []; } 
+      catch(e) { alert("Erro ao imprimir adicional."); }
+    }
+
+    // ══ LÓGICA DE ADMIN E UTILITÁRIOS ══
+    function renderizarAdmin() {
+      ['hamburgueres', 'bebidas', 'paes', 'adicionais', 'ingredientes'].forEach(cat => {
+        const cont = document.getElementById('admin-lista-' + cat); if (!cont) return; cont.innerHTML = '';
+        if (dados[cat].length === 0) { cont.innerHTML = '<p style="color:#aaa;font-size:13px;padding:8px 0;">Nenhum item cadastrado</p>'; return; }
+        dados[cat].forEach((item, i) => {
+          const precoTxt = item.preco !== undefined ? `R$ ${item.preco.toFixed(2)}` : '';
+          cont.innerHTML += `
+          <div class="admin-item"><div class="admin-item-info"><span class="admin-item-nome">${item.nome}</span>
+          ${precoTxt ? ` <span class="admin-item-preco">(${precoTxt})</span>` : ''}</div>
+          <div><button class="btn-admin-acao btn-editar" onclick="abrirEdicao('${cat}',${i})">✏️</button>
+          <button class="btn-admin-acao btn-excluir" onclick="excluirItem('${cat}',${i})">🗑️</button></div></div>`;
+        });
+      });
+    }
+
+    function adicionarProduto(cat) {
+      const pref = cat === 'hamburgueres' ? 'h' : 'b';
+      const nome = document.getElementById(`adm-${pref}-nome`).value.trim(); const preco = parseFloat(document.getElementById(`adm-${pref}-preco`).value);
+      if (!nome || isNaN(preco) || preco < 0) { alert("Campos incorretos!"); return; }
+      dados[cat].push({ nome, preco }); salvarDados(); renderizarCardapio(); renderizarAdmin();
+      document.getElementById(`adm-${pref}-nome`).value = ''; document.getElementById(`adm-${pref}-preco`).value = '';
+    }
+
+    function adicionarItemCustom(cat) {
+      if (cat === 'adicionais') {
+        const nome = document.getElementById('adm-ad-nome').value.trim(); const preco = parseFloat(document.getElementById('adm-ad-preco').value);
+        if (!nome || isNaN(preco) || preco < 0) { alert("Campos incorretos!"); return; }
+        dados.adicionais.push({ nome, preco }); document.getElementById('adm-ad-nome').value = ''; document.getElementById('adm-ad-preco').value = '';
+      } else {
+        const pref = cat === 'ingredientes' ? 'ing' : 'p'; const nome = document.getElementById(`adm-${pref}-nome`).value.trim();
+        if (!nome) { alert("Digite o nome!"); return; }
+        dados[cat].push({ nome }); document.getElementById(`adm-${pref}-nome`).value = '';
+      }
+      salvarDados(); renderizarCardapio(); renderizarAdmin();
+    }
+
+    function excluirItem(cat, index) { if (!confirm(`Excluir "${dados[cat][index].nome}"?`)) return; dados[cat].splice(index, 1); salvarDados(); renderizarCardapio(); renderizarAdmin(); }
+
+    let editando = null;
+    function abrirEdicao(cat, index) {
+      editando = { cat, index }; const item = dados[cat][index]; const inputPreco = document.getElementById('edit-preco');
+      document.getElementById('edit-nome').value = item.nome;
+      if (item.preco !== undefined) { inputPreco.style.display = 'block'; inputPreco.value = item.preco; } else { inputPreco.style.display = 'none'; }
+      document.getElementById('overlay-edit').classList.add('ativo');
+    }
+    function fecharEdicao() { document.getElementById('overlay-edit').classList.remove('ativo'); editando = null; }
+    function salvarEdicao() {
+      if (!editando) return; const nome = document.getElementById('edit-nome').value.trim(); const inputPreco = document.getElementById('edit-preco');
+      if (!nome) { alert("Nome inválido!"); return; }
+      let item = { nome }; if (inputPreco.style.display !== 'none') {
+        const preco = parseFloat(inputPreco.value); if (isNaN(preco) || preco < 0) { alert("Preço inválido!"); return; } item.preco = preco;
+      }
+      dados[editando.cat][editando.index] = item; salvarDados(); renderizarCardapio(); renderizarAdmin(); fecharEdicao();
+    }
+
+    function renderizarHistorico() {
+      const cont = document.getElementById('lista-pedidos-historico');
+      if (historicoPedidos.length === 0) { cont.innerHTML = '<p style="color:#888; font-style:italic;">Nenhum pedido registrado ainda.</p>'; return; }
+      cont.innerHTML = '';
+      historicoPedidos.forEach((pedido, indexPedido) => {
+        let itensHTML = '';
+        pedido.itens.forEach(item => {
+          let obs = []; if (item.pao) obs.push('🍞 ' + item.pao);
+          if (item.semIngredientes?.length) obs.push('Sem: ' + item.semIngredientes.join(', '));
+          item.adicionais?.forEach(ad => obs.push(`+${ad.qtd}x ${ad.nome}`));
+          itensHTML += `<div style="margin-bottom: 4px;">🔲 <strong>1x ${item.nome}</strong> ${item.pagamento === 'pago' ? '<span class="badge-pago">✅ PAGO</span>' : '<span class="badge-apagar">⏳ PENDENTE</span>'} <span style="font-size:12px; color:#555;">${obs.length ? `(${obs.join(' · ')})` : ''}</span></div>`;
+        });
+        cont.innerHTML += `
+        <div class="${pedido.pagamento === 'apagar' ? 'card-pedido apagar' : 'card-pedido'}">
+          <div class="pedido-topo">
+            <div><div class="pedido-cliente">🎟️ Pedido #${pedido.pedido}</div><div class="pedido-horario">🕐 ${pedido.horario}</div></div>
+            <div class="pedido-total">R$ ${pedido.total.toFixed(2)}</div>
+          </div>
+          <div class="pedido-itens">${itensHTML}</div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn-add" style="padding:6px 12px; font-size:13px; background:#2980b9;" onclick="pedidoSelecionado = ${indexPedido}; irPara('pedido', document.querySelectorAll('.nav-tab')[0])">➕ Adicionar Item</button>
+            <button class="btn-add" style="padding:6px 12px; font-size:13px; background:#27ae60;" onclick="imprimirItensNovos(${indexPedido})">🖨️ Imprimir Novos</button>
+          </div>
+        </div>`;
+      });
+    }
+
+    function limparTodosPedidos() { if (!confirm('Deseja zerar todo o histórico de controle?')) return; historicoPedidos = []; salvarHistorico(); atualizarBadgePedidos(); renderizarHistorico(); }
+    function reiniciarNumeracao() { if (!confirm('Deseja voltar a contagem para #1?')) return; numeroPedido = 1; salvarNumeroPedido(); alert('Contagem global de pedidos reiniciada para #1!'); }
+
+    // INICIALIZAÇÃO DA APLICAÇÃO
+    renderizarCardapio();
+    atualizarBadgePedidos();
+    salvarNumeroPedido();
+  </script>
+</body>
+</html>
